@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: order-service
+
+server:
+  port: 8080
+  # 收到停止訊號時，先處理完進行中的請求再關閉（滾動更新時不掉請求）
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      # 額外提供 /actuator/health/readiness 與 /actuator/health/liveness
+      probes:
+        enabled: true
+
+app:
+  # 建置映像時以 --build-arg APP_VERSION=<commit SHA> 傳入；本機執行預設為 dev
+  version: ${APP_VERSION:dev}

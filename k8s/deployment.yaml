@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order
+  # 滾動更新：一次多開 1 個新 Pod，過程中不減少可用 Pod（第 15 堂 A.1）
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: order
+    spec:
+      containers:
+        - name: app
+          # 本機映像，沒有 Registry 前綴；CI 會用 kubectl set image 換成 order:<commit SHA>
+          image: order:dev
+          # tag 不是 latest 時預設就是 IfNotPresent：直接使用已載入 Minikube 的映像
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          # 新 Pod 就緒才接流量，滾動更新不中斷
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
